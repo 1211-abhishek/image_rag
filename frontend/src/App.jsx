@@ -20,17 +20,23 @@ function KeyValue({ label, value }) {
 }
 
 function ResultCard({ item, onShowMore }) {
-  const imageUrl = `/image?path=${encodeURIComponent(item.image_path)}`;
-  const product = item.metadata?.product ?? {};
-  const imageUrls = item.metadata?.product?.image_urls ?? [];
-  const imageUrlList = Array.isArray(imageUrls) ? imageUrls : [];
+  const product = item.product ?? {};
+  const matchedImage = item.matched_image;
+  const allImages = Array.isArray(product.all_images) ? product.all_images : [];
+  const imageUrlList = Array.isArray(product.image_urls) ? product.image_urls : [];
+  const primaryImage = allImages[0] || matchedImage;
+  const imageUrl = primaryImage
+    ? `/image?path=${encodeURIComponent(primaryImage)}`
+    : "";
   return (
     <div className="card">
       <div className="thumb">
-        <img src={imageUrl} alt={item.label ?? "result"} loading="lazy" />
+        {imageUrl ? (
+          <img src={imageUrl} alt={product.title ?? "result"} loading="lazy" />
+        ) : null}
       </div>
       <div className="meta">
-        <div className="label">{product.title || item.label || "unknown"}</div>
+        <div className="label">{product.title || "unknown"}</div>
         <div className="brand">{product.brand || "Unknown brand"}</div>
         <div className="price-row">
           <span className="price">{product.formatted_price || product.price || "N/A"}</span>
@@ -40,18 +46,18 @@ function ResultCard({ item, onShowMore }) {
         </div>
         <div className="crumbs">{product.breadcrumbs || product.gender || ""}</div>
         <div className="score">score {item.score.toFixed(4)}</div>
-        <div className="path">{item.image_path}</div>
+        {matchedImage ? <div className="path">{matchedImage}</div> : null}
         {product.url ? (
           <a className="link" href={product.url} target="_blank" rel="noreferrer">
             View product
           </a>
         ) : null}
-        {imageUrlList.length ? (
+        {allImages.length ? (
           <div className="thumb-list">
-            {imageUrlList.slice(0, 4).map((url, idx) => (
+            {allImages.slice(0, 4).map((path, idx) => (
               <img
-                key={`${item.image_path}-thumb-${idx}`}
-                src={url}
+                key={`${product.item_id || product.uniq_id || idx}-thumb-${idx}`}
+                src={`/image?path=${encodeURIComponent(path)}`}
                 alt="product alternate"
                 loading="lazy"
               />
@@ -123,10 +129,10 @@ export default function App() {
             <div className="modal-header">
               <div>
                 <div className="modal-title">
-                  {activeItem.metadata?.product?.title || activeItem.label || "Details"}
+                  {activeItem.product?.title || "Details"}
                 </div>
                 <div className="modal-sub">
-                  {activeItem.metadata?.product?.brand || "Unknown brand"}
+                  {activeItem.product?.brand || "Unknown brand"}
                 </div>
               </div>
               <button
@@ -139,20 +145,18 @@ export default function App() {
             </div>
             <div className="modal-body">
               <div className="kv">
-                <KeyValue label="Item ID" value={activeItem.metadata?.product?.item_id} />
-                <KeyValue label="SKU" value={activeItem.metadata?.product?.sku} />
-                <KeyValue label="Condition" value={activeItem.metadata?.product?.condition} />
-                <KeyValue label="Gender" value={activeItem.metadata?.product?.gender} />
-                <KeyValue label="Currency" value={activeItem.metadata?.product?.currency} />
-                <KeyValue label="Price" value={activeItem.metadata?.product?.formatted_price} />
-                <KeyValue label="Availability" value={activeItem.metadata?.product?.availability} />
-                <KeyValue label="Image File" value={activeItem.metadata?.image_file} />
-                <KeyValue label="Image Index" value={activeItem.metadata?.image_index} />
-                <KeyValue label="Image URL" value={activeItem.metadata?.image_url} />
-                <KeyValue label="Scraped At" value={activeItem.metadata?.product?.scraped_at} />
-                <KeyValue label="Unique ID" value={activeItem.metadata?.product?.uniq_id} />
-                <KeyValue label="Description" value={activeItem.metadata?.product?.description} />
-                <KeyValue label="Breadcrumbs" value={activeItem.metadata?.product?.breadcrumbs} />
+                <KeyValue label="Item ID" value={activeItem.product?.item_id} />
+                <KeyValue label="SKU" value={activeItem.product?.sku} />
+                <KeyValue label="Condition" value={activeItem.product?.condition} />
+                <KeyValue label="Gender" value={activeItem.product?.gender} />
+                <KeyValue label="Currency" value={activeItem.product?.currency} />
+                <KeyValue label="Price" value={activeItem.product?.formatted_price} />
+                <KeyValue label="Availability" value={activeItem.product?.availability} />
+                <KeyValue label="Matched Image" value={activeItem.matched_image} />
+                <KeyValue label="Scraped At" value={activeItem.product?.scraped_at} />
+                <KeyValue label="Unique ID" value={activeItem.product?.uniq_id} />
+                <KeyValue label="Description" value={activeItem.product?.description} />
+                <KeyValue label="Breadcrumbs" value={activeItem.product?.breadcrumbs} />
               </div>
             </div>
           </div>
@@ -241,7 +245,7 @@ export default function App() {
         <div className="grid">
           {results.map((item, i) => (
             <ResultCard
-              key={`${item.image_path}-${i}`}
+              key={`${item.product?.item_id || item.product?.uniq_id || i}-${i}`}
               item={item}
               onShowMore={setActiveItem}
             />

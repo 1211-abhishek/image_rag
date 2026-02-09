@@ -38,6 +38,7 @@ uvicorn app.main:app --reload
 - `FLOWER_SEARCH_MONGO_URI`: MongoDB connection string (default: `mongodb://localhost:27017`)
 - `FLOWER_SEARCH_MONGO_DB`: MongoDB database name (default: `image_search`)
 - `FLOWER_SEARCH_MONGO_COLLECTION`: MongoDB collection (default: `images`)
+- `FLOWER_SEARCH_MONGO_PRODUCTS_COLLECTION`: MongoDB products collection (default: `products`)
 - `FLOWER_SEARCH_MODEL_NAME`: OpenCLIP model name (default: `ViT-B-32`)
 - `FLOWER_SEARCH_MODEL_PRETRAINED`: pretrained tag (default: `openai`)
 - `FLOWER_SEARCH_DEVICE`: `cpu` or `cuda`

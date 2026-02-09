@@ -43,7 +43,10 @@ def health() -> dict:
 
 def _safe_image_path(path_str: str) -> Path:
     try:
-        candidate = Path(path_str).resolve()
+        incoming = Path(path_str)
+        if not incoming.is_absolute():
+            incoming = settings.dataset_dir / incoming
+        candidate = incoming.resolve()
     except Exception:
         logger.warning("Invalid image path: %s", path_str)
         raise HTTPException(status_code=400, detail="Invalid path")
@@ -78,10 +81,10 @@ def search(query: str, top_k: int = Query(5, ge=1)) -> dict:
         "query": query,
         "results": [
             {
-                "image_path": item.image_path,
+                "product": item.product,
+                "matched_image": item.matched_image,
+                "other_images": item.other_images,
                 "score": item.score,
-                "label": item.label,
-                "metadata": item.metadata,
             }
             for item in results
         ],
@@ -112,10 +115,10 @@ async def search_image(file: UploadFile = File(...), top_k: int = Query(5, ge=1)
     return {
         "results": [
             {
-                "image_path": item.image_path,
+                "product": item.product,
+                "matched_image": item.matched_image,
+                "other_images": item.other_images,
                 "score": item.score,
-                "label": item.label,
-                "metadata": item.metadata,
             }
             for item in results
         ],

@@ -16,6 +16,7 @@ class Settings:
     mongo_uri: str
     mongo_db: str
     mongo_collection: str
+    mongo_products_collection: str
     model_name: str
     pretrained: str
     device: str
@@ -57,6 +58,9 @@ def get_settings() -> Settings:
         mongo_uri=os.getenv("FLOWER_SEARCH_MONGO_URI", "mongodb://localhost:27017"),
         mongo_db=os.getenv("FLOWER_SEARCH_MONGO_DB", "image_search"),
         mongo_collection=os.getenv("FLOWER_SEARCH_MONGO_COLLECTION", "images"),
+        mongo_products_collection=os.getenv(
+            "FLOWER_SEARCH_MONGO_PRODUCTS_COLLECTION", "products"
+        ),
         model_name=os.getenv("FLOWER_SEARCH_MODEL_NAME", "ViT-B-32"),
         pretrained=os.getenv("FLOWER_SEARCH_MODEL_PRETRAINED", "openai"),
         device=os.getenv("FLOWER_SEARCH_DEVICE", "cpu"),
