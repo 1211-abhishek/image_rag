@@ -78,7 +78,8 @@ class SearchEngine:
         embeddings = encode_texts(self._components, [text])
         if embeddings.size == 0:
             return []
-        result = search(self._index, embeddings, top_k)
+        internal_k = min(max(top_k * 5, top_k), 100)
+        result = search(self._index, embeddings, internal_k)
 
         ids = result.ids.flatten().tolist()
         scores = result.scores.flatten().tolist()
@@ -104,9 +105,7 @@ class SearchEngine:
             all_images = list(product.get("all_images") or [])
             other_images = [img for img in all_images if img != matched_image]
             text_score = self._text_score(text, product)
-            if text_score == 0.0:
-                continue
-            hybrid_score = 0.7 * float(score) + 0.3 * text_score
+            hybrid_score = 0.6 * float(score) + 0.4 * text_score
             existing = best_by_product.get(product_key)
             if existing is None or hybrid_score > existing.score:
                 best_by_product[product_key] = SearchItem(
@@ -115,7 +114,8 @@ class SearchEngine:
                     other_images=other_images,
                     score=hybrid_score,
                 )
-        return sorted(best_by_product.values(), key=lambda item: item.score, reverse=True)
+        ranked = sorted(best_by_product.values(), key=lambda item: item.score, reverse=True)
+        return ranked[:top_k]
 
     def query_image(self, image: Image.Image, top_k: int) -> List[SearchItem]:
         embeddings = encode_pil_image(self._components, image)

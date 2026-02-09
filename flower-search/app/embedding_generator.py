@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List
+from typing import Any, Iterable, List
 
 import numpy as np
 import open_clip
@@ -12,9 +12,9 @@ from PIL import Image
 
 @dataclass
 class ClipComponents:
-    model: torch.nn.Module
-    preprocess: callable
-    tokenizer: callable
+    model: Any
+    preprocess: Any
+    tokenizer: Any
     device: torch.device
 
 
