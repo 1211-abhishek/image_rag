@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any, Dict, List
 
 import numpy as np
@@ -49,6 +50,30 @@ class SearchEngine:
             )
         )
 
+    def _normalize_tokens(self, tokens: List[str]) -> List[str]:
+        normalized: List[str] = []
+        for token in tokens:
+            if len(token) > 3 and token.endswith("s"):
+                normalized.append(token[:-1])
+            normalized.append(token)
+        return normalized
+
+    def _text_score(self, query: str, product: Dict[str, Any]) -> float:
+        query_raw = re.findall(r"[a-z0-9]+", query.lower())
+        query_tokens = set(self._normalize_tokens(query_raw))
+        if not query_tokens:
+            return 0.0
+        haystack = " ".join(
+            str(product.get(key, "") or "")
+            for key in ("title", "brand", "breadcrumbs", "description", "gender")
+        ).lower()
+        product_raw = re.findall(r"[a-z0-9]+", haystack)
+        product_tokens = set(self._normalize_tokens(product_raw))
+        if not product_tokens:
+            return 0.0
+        overlap = len(query_tokens & product_tokens)
+        return overlap / len(query_tokens)
+
     def query(self, text: str, top_k: int) -> List[SearchItem]:
         embeddings = encode_texts(self._components, [text])
         if embeddings.size == 0:
@@ -58,7 +83,11 @@ class SearchEngine:
         ids = result.ids.flatten().tolist()
         scores = result.scores.flatten().tolist()
         rows = fetch_by_vector_ids(self._collection, ids)
-        product_keys = [row.get("product_key") for row in rows if row.get("product_key")]
+        product_keys: List[str] = [
+            str(row.get("product_key"))
+            for row in rows
+            if isinstance(row.get("product_key"), str) and row.get("product_key")
+        ]
         product_rows = fetch_products_by_keys(self._products, product_keys)
         product_map = {row["product_key"]: row for row in product_rows}
 
@@ -71,18 +100,22 @@ class SearchEngine:
             product_key = row.get("product_key") or ""
             product_raw = product_map.get(product_key, {})
             product = {k: v for k, v in product_raw.items() if k not in {"_id"}}
-            matched_image = row.get("image_file") or row.get("image_path")
+            matched_image = str(row.get("image_file") or row.get("image_path") or "")
             all_images = list(product.get("all_images") or [])
             other_images = [img for img in all_images if img != matched_image]
+            text_score = self._text_score(text, product)
+            if text_score == 0.0:
+                continue
+            hybrid_score = 0.7 * float(score) + 0.3 * text_score
             existing = best_by_product.get(product_key)
-            if existing is None or float(score) > existing.score:
+            if existing is None or hybrid_score > existing.score:
                 best_by_product[product_key] = SearchItem(
                     product=product,
                     matched_image=matched_image,
                     other_images=other_images,
-                    score=float(score),
+                    score=hybrid_score,
                 )
-        return list(best_by_product.values())
+        return sorted(best_by_product.values(), key=lambda item: item.score, reverse=True)
 
     def query_image(self, image: Image.Image, top_k: int) -> List[SearchItem]:
         embeddings = encode_pil_image(self._components, image)
@@ -93,7 +126,11 @@ class SearchEngine:
         ids = result.ids.flatten().tolist()
         scores = result.scores.flatten().tolist()
         rows = fetch_by_vector_ids(self._collection, ids)
-        product_keys = [row.get("product_key") for row in rows if row.get("product_key")]
+        product_keys: List[str] = [
+            str(row.get("product_key"))
+            for row in rows
+            if isinstance(row.get("product_key"), str) and row.get("product_key")
+        ]
         product_rows = fetch_products_by_keys(self._products, product_keys)
         product_map = {row["product_key"]: row for row in product_rows}
 
@@ -106,7 +143,7 @@ class SearchEngine:
             product_key = row.get("product_key") or ""
             product_raw = product_map.get(product_key, {})
             product = {k: v for k, v in product_raw.items() if k not in {"_id"}}
-            matched_image = row.get("image_file") or row.get("image_path")
+            matched_image = str(row.get("image_file") or row.get("image_path") or "")
             all_images = list(product.get("all_images") or [])
             other_images = [img for img in all_images if img != matched_image]
             existing = best_by_product.get(product_key)
@@ -117,4 +154,4 @@ class SearchEngine:
                     other_images=other_images,
                     score=float(score),
                 )
-        return list(best_by_product.values())
+        return sorted(best_by_product.values(), key=lambda item: item.score, reverse=True)
