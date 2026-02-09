@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+numpy
+pillow
+torch
+torchvision
+open_clip_torch
+faiss-cpu
+python-multipart

@@ -1,0 +1,73 @@
+# ==============================
+# OS Files
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
+logs/
+flower-search/logs/
+
+# Database files
+*.sqlite3
+*.db
+
+# Environment variables
+.env
+.env.*
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+
+# ==============================
+# Flower-search specific
+# ==============================
+flower-search/data/
+flower-search/logs/
+
+# If you're generating embeddings or index files
+*.npy
+*.pkl
+*.pt
+*.onnx
+
+# ==============================
+# Node / Frontend
+# ==============================
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+
+# Lock files (optional - keep if team project)
+# package-lock.json
+
+# Vite cache
+frontend/.vite/
+
+# ==============================
+# OneDrive (important in your case)
+# ==============================
+*.tmp
+~$*
