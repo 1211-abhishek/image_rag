@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
+from typing import Any, Dict, List
 
 import numpy as np
 from PIL import Image
 
-from app import database
 from app.config import Settings
 from app.embedding_generator import encode_pil_image, encode_texts, load_clip
+from app.mongo_db import MongoConfig, fetch_by_vector_ids, get_collection
 from app.vector_store import load_index, search
 
 
@@ -17,6 +17,7 @@ class SearchItem:
     image_path: str
     score: float
     label: str | None
+    metadata: Dict[str, Any]
 
 
 class SearchEngine:
@@ -28,6 +29,13 @@ class SearchEngine:
             settings.device,
         )
         self._index = load_index(settings.index_path)
+        self._collection = get_collection(
+            MongoConfig(
+                uri=settings.mongo_uri,
+                database=settings.mongo_db,
+                collection=settings.mongo_collection,
+            )
+        )
 
     def query(self, text: str, top_k: int) -> List[SearchItem]:
         embeddings = encode_texts(self._components, [text])
@@ -37,9 +45,7 @@ class SearchEngine:
 
         ids = result.ids.flatten().tolist()
         scores = result.scores.flatten().tolist()
-        conn = database.connect(self.settings.db_path)
-        rows = database.fetch_by_vector_ids(conn, ids)
-        conn.close()
+        rows = fetch_by_vector_ids(self._collection, ids)
 
         row_map = {row["vector_id"]: row for row in rows}
         items: List[SearchItem] = []
@@ -52,6 +58,7 @@ class SearchEngine:
                     image_path=row["image_path"],
                     score=float(score),
                     label=row["label"],
+                    metadata={k: v for k, v in row.items() if k not in {"_id"}},
                 )
             )
         return items
@@ -64,9 +71,7 @@ class SearchEngine:
 
         ids = result.ids.flatten().tolist()
         scores = result.scores.flatten().tolist()
-        conn = database.connect(self.settings.db_path)
-        rows = database.fetch_by_vector_ids(conn, ids)
-        conn.close()
+        rows = fetch_by_vector_ids(self._collection, ids)
 
         row_map = {row["vector_id"]: row for row in rows}
         items: List[SearchItem] = []
@@ -79,6 +84,7 @@ class SearchEngine:
                     image_path=row["image_path"],
                     score=float(score),
                     label=row["label"],
+                    metadata={k: v for k, v in row.items() if k not in {"_id"}},
                 )
             )
         return items

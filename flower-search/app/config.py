@@ -10,8 +10,12 @@ class Settings:
     project_root: Path
     data_dir: Path
     dataset_dir: Path
+    dataset_json: Path | None
     index_path: Path
     db_path: Path
+    mongo_uri: str
+    mongo_db: str
+    mongo_collection: str
     model_name: str
     pretrained: str
     device: str
@@ -28,10 +32,18 @@ def _get_env_int(name: str, default: int) -> int:
         return default
 
 
+def _get_env_path(name: str) -> Path | None:
+    value = os.getenv(name)
+    if not value:
+        return None
+    return Path(value)
+
+
 def get_settings() -> Settings:
     root = Path(os.getenv("FLOWER_SEARCH_ROOT", Path(__file__).resolve().parents[1]))
     data_dir = Path(os.getenv("FLOWER_SEARCH_DATA_DIR", root / "data"))
     dataset_dir = Path(os.getenv("FLOWER_SEARCH_DATASET_DIR", data_dir / "flowers"))
+    dataset_json = _get_env_path("FLOWER_SEARCH_DATASET_JSON")
     index_path = Path(os.getenv("FLOWER_SEARCH_INDEX_PATH", data_dir / "faiss.index"))
     db_path = Path(os.getenv("FLOWER_SEARCH_DB_PATH", data_dir / "metadata.db"))
 
@@ -39,8 +51,12 @@ def get_settings() -> Settings:
         project_root=root,
         data_dir=data_dir,
         dataset_dir=dataset_dir,
+        dataset_json=dataset_json,
         index_path=index_path,
         db_path=db_path,
+        mongo_uri=os.getenv("FLOWER_SEARCH_MONGO_URI", "mongodb://localhost:27017"),
+        mongo_db=os.getenv("FLOWER_SEARCH_MONGO_DB", "image_search"),
+        mongo_collection=os.getenv("FLOWER_SEARCH_MONGO_COLLECTION", "images"),
         model_name=os.getenv("FLOWER_SEARCH_MODEL_NAME", "ViT-B-32"),
         pretrained=os.getenv("FLOWER_SEARCH_MODEL_PRETRAINED", "openai"),
         device=os.getenv("FLOWER_SEARCH_DEVICE", "cpu"),

@@ -15,7 +15,7 @@ from app.search_engine import SearchEngine
 
 
 setup_logging()
-app = FastAPI(title="Flower Image Search")
+app = FastAPI(title="Product Image Search")
 settings = get_settings()
 search_engine: SearchEngine | None = None
 logger = logging.getLogger("app.main")
@@ -26,7 +26,12 @@ def _startup() -> None:
     global search_engine
     try:
         search_engine = SearchEngine(settings)
-        logger.info("Search engine loaded: index=%s db=%s", settings.index_path, settings.db_path)
+        logger.info(
+            "Search engine loaded: index=%s mongo=%s/%s",
+            settings.index_path,
+            settings.mongo_db,
+            settings.mongo_collection,
+        )
     except Exception:
         logger.exception("Failed to load search engine on startup")
         search_engine = None
@@ -72,7 +77,12 @@ def search(query: str, top_k: int = Query(5, ge=1)) -> dict:
     return {
         "query": query,
         "results": [
-            {"image_path": item.image_path, "score": item.score, "label": item.label}
+            {
+                "image_path": item.image_path,
+                "score": item.score,
+                "label": item.label,
+                "metadata": item.metadata,
+            }
             for item in results
         ],
     }
@@ -101,7 +111,12 @@ async def search_image(file: UploadFile = File(...), top_k: int = Query(5, ge=1)
     results = search_engine.query_image(image, top_k)
     return {
         "results": [
-            {"image_path": item.image_path, "score": item.score, "label": item.label}
+            {
+                "image_path": item.image_path,
+                "score": item.score,
+                "label": item.label,
+                "metadata": item.metadata,
+            }
             for item in results
         ],
     }
@@ -114,5 +129,6 @@ def reindex() -> dict:
         "status": "ok",
         "num_images": result.num_images,
         "index_path": str(result.index_path),
-        "db_path": str(result.db_path),
+        "mongo_db": settings.mongo_db,
+        "mongo_collection": settings.mongo_collection,
     }
