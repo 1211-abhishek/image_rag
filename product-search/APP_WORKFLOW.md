@@ -4,8 +4,8 @@ This document explains how the app ingests data, builds the index, stores metada
 
 ## 1) Prepare the dataset
 
-- Images live on disk (e.g., `flower-search/data/fashion_dataset_1/images/images/*.jpg`).
-- Product metadata lives in a JSON file (e.g., `flower-search/data/fashion_dataset_1/farfetch_fashion_dataset_images_crawlfeeds.json`).
+- Images live on disk (e.g., `product-search/data/fashion_dataset_1/images/images/*.jpg`).
+- Product metadata lives in a JSON file (e.g., `product-search/data/fashion_dataset_1/farfetch_fashion_dataset_images_crawlfeeds.json`).
 
 The JSON file is an array of objects with fields like `title`, `brand`, `price`, `images`, and `image_file`.
 
@@ -13,24 +13,24 @@ The JSON file is an array of objects with fields like `title`, `brand`, `price`,
 
 Set the paths and MongoDB connection via environment variables:
 
-- `FLOWER_SEARCH_DATASET_DIR`: images root folder
-- `FLOWER_SEARCH_DATASET_JSON`: metadata JSON file
-- `FLOWER_SEARCH_MONGO_URI`: MongoDB connection string
-- `FLOWER_SEARCH_MONGO_DB`: database name
-- `FLOWER_SEARCH_MONGO_COLLECTION`: image-level collection name (default `images`)
-- `FLOWER_SEARCH_MONGO_PRODUCTS_COLLECTION`: product-level collection name (default `products`)
+- `PRODUCT_SEARCH_DATASET_DIR`: images root folder
+- `PRODUCT_SEARCH_DATASET_JSON`: metadata JSON file
+- `PRODUCT_SEARCH_MONGO_URI`: MongoDB connection string
+- `PRODUCT_SEARCH_MONGO_DB`: database name
+- `PRODUCT_SEARCH_MONGO_COLLECTION`: image-level collection name (default `images`)
+- `PRODUCT_SEARCH_MONGO_PRODUCTS_COLLECTION`: product-level collection name (default `products`)
 
 ## 3) Build the index (offline step)
 
 Command:
 
 ```bash
-python flower-search/scripts/build_index.py
+python product-search/scripts/build_index.py
 ```
 
 This performs the following:
 
-1. Reads `FLOWER_SEARCH_DATASET_JSON`.
+1. Reads `PRODUCT_SEARCH_DATASET_JSON`.
 2. Splits the `image_file` field into individual image paths.
 3. Resolves each image path on disk.
 4. Creates one **product** document (unique by `uniq_id` or `item_id` or `sku`) and stores it in MongoDB `products`.
@@ -40,7 +40,7 @@ This performs the following:
 
 Output artifacts:
 
-- FAISS index file: `FLOWER_SEARCH_INDEX_PATH` (default `flower-search/data/faiss.index`)
+- FAISS index file: `PRODUCT_SEARCH_INDEX_PATH` (default `product-search/data/faiss.index`)
 - MongoDB:
   - `products` collection: one document per product
   - `images` collection: one document per image
@@ -50,7 +50,7 @@ Output artifacts:
 Command:
 
 ```bash
-uvicorn flower-search.app.main:app --reload
+uvicorn product-search.app.main:app --reload
 ```
 
 On startup, the server:
